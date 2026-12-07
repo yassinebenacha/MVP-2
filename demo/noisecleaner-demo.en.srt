@@ -1,0 +1,180 @@
+1
+00:00:00,600 --> 00:00:06,650
+NoiseCleaner. A six-month internship project that cleans multilingual web text for
+
+2
+00:00:06,670 --> 00:00:11,552
+NLP. More than 1,000 articles in French, Arabic and English,
+
+3
+00:00:11,572 --> 00:00:16,459
+over 30,000 segments, and 94.72% accuracy on the full project.
+
+4
+00:00:17,996 --> 00:00:21,020
+The problem. Web pages are full of text that is not
+
+5
+00:00:21,040 --> 00:00:25,747
+content: menus, cookie banners, ads, related links and footers.
+
+6
+00:00:25,767 --> 00:00:29,503
+In the public sample I labelled, seventy percent of segments were
+
+7
+00:00:29,523 --> 00:00:33,776
+noise. That pollutes language model datasets, and with Arabic,
+
+8
+00:00:33,796 --> 00:00:37,062
+French and English, simple English rules fail.
+
+9
+00:00:38,560 --> 00:00:40,553
+This is the live application.
+
+10
+00:00:40,573 --> 00:00:43,864
+It takes raw text, splits it into paragraph segments,
+
+11
+00:00:43,884 --> 00:00:47,348
+and decides for each one whether it is content or noise.
+
+12
+00:00:48,852 --> 00:00:51,325
+I paste a page that mixes three languages:
+
+13
+00:00:51,345 --> 00:00:54,671
+a navigation bar, a related link, a cookie banner,
+
+14
+00:00:54,691 --> 00:00:59,002
+a newsletter prompt, and a footer, between the real paragraphs.
+
+15
+00:00:59,022 --> 00:01:00,985
+Then I pick the classifier.
+
+16
+00:01:02,528 --> 00:01:04,298
+First, the Linear SVM.
+
+17
+00:01:04,318 --> 00:01:08,454
+The pipeline segments the text, encodes each segment with a multilingual
+
+18
+00:01:08,474 --> 00:01:10,819
+MiniLM model, and classifies it.
+
+19
+00:01:10,839 --> 00:01:12,929
+Ten segments, five removed.
+
+20
+00:01:12,949 --> 00:01:16,829
+The menu, the cookie banner, the newsletter prompt and the footer
+
+21
+00:01:16,849 --> 00:01:20,026
+are gone. But the related link, "Lire aussi",
+
+22
+00:01:20,046 --> 00:01:21,496
+was kept as content.
+
+23
+00:01:21,516 --> 00:01:24,757
+That is a real mistake, and the interface shows it instead
+
+24
+00:01:24,777 --> 00:01:25,967
+of hiding it.
+
+25
+00:01:27,460 --> 00:01:30,441
+Now the Logistic Regression model on the same text.
+
+26
+00:01:30,461 --> 00:01:33,871
+This one removes six segments, including the related link,
+
+27
+00:01:33,891 --> 00:01:36,689
+but with a confidence of only fifty two percent.
+
+28
+00:01:36,709 --> 00:01:39,445
+The score tells you when a decision is borderline,
+
+29
+00:01:39,465 --> 00:01:40,979
+so you can review it.
+
+30
+00:01:42,456 --> 00:01:46,098
+Every segment stays visible with its label, so removed content is
+
+31
+00:01:46,118 --> 00:01:50,453
+always traceable. On the right, the clean reconstructed text keeps the
+
+32
+00:01:50,473 --> 00:01:53,694
+original order, and can be copied or downloaded.
+
+33
+00:01:55,220 --> 00:01:59,626
+The architecture. A React interface calls a Node.js gateway.
+
+34
+00:01:59,646 --> 00:02:03,845
+The gateway calls a FastAPI service, which embeds every segment with
+
+35
+00:02:03,865 --> 00:02:09,171
+a multilingual MiniLM sentence transformer, then classifies it with a class-balanced
+
+36
+00:02:09,191 --> 00:02:12,832
+Linear SVM or Logistic Regression from scikit-learn.
+
+37
+00:02:14,368 --> 00:02:16,946
+The results, in two layers.
+
+38
+00:02:16,966 --> 00:02:21,816
+On the full internship project, more than 1,000 articles and 30,000
+
+39
+00:02:21,836 --> 00:02:26,118
+segments, the classifier reached 94.72% accuracy.
+
+40
+00:02:26,138 --> 00:02:28,391
+That corpus is not public.
+
+41
+00:02:28,411 --> 00:02:33,505
+For the public sample in the repository, I ran 6-fold cross-validation
+
+42
+00:02:33,525 --> 00:02:39,674
+split by article: Logistic Regression reaches 94.7%, the Linear SVM 93.3%.
+
+43
+00:02:39,694 --> 00:02:44,331
+The script is in the repository, so you can reproduce it.
+
+44
+00:02:45,828 --> 00:02:51,157
+NoiseCleaner. Transparent, multilingual noise filtering for cleaner NLP data.
+
+45
+00:02:51,177 --> 00:02:53,940
+The live demo and the code are linked below.
+

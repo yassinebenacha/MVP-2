@@ -1,36 +1,59 @@
-# 🧹 NOISECLEANER
+# NoiseCleaner
 
-**Intelligent Web Content Noise Removal using Machine Learning**
+**Multilingual web text cleaning for NLP pipelines.**
 
-NOISECLEANER is a full-stack web application that automatically separates meaningful content from boilerplate noise in scraped web pages. It leverages multilingual SentenceTransformer embeddings with classical ML classifiers (Linear SVM and Logistic Regression) to deliver high-precision text cleaning for NLP pipelines, all behind a modern React interface with secure HTTPS deployment.
+NoiseCleaner separates meaningful content from boilerplate noise (menus, cookie banners, ads, related links, footers) in scraped web pages written in French, Arabic and English. It embeds each text segment with a multilingual MiniLM model and classifies it as content or noise with a Linear SVM or Logistic Regression, then rebuilds the clean text in the original order. Built during an AI engineering internship at [Harmony Technology](https://harmony-technology.com), Rabat (Feb to Jul 2026).
 
-> **Engineering Internship Project** built with a production-grade architecture on Oracle Cloud Infrastructure.
+[![NoiseCleaner demo video](thumbnails/noisecleaner-demo.png)](https://portfolio-pro-phi.vercel.app/videos/noisecleaner-demo.mp4)
 
----
+**Demo video:** 2 min 55 s, English narration with subtitles, recorded on the live app. Captions and narration script: [demo/](demo/).
 
-## ✨ Features
+| | |
+|---|---|
+| **Live app** | https://noisecleaner.pages.dev |
+| **Repository** | https://github.com/yassinebenacha/MVP-2 |
+| **Portfolio page** | https://portfolio-pro-phi.vercel.app/projects/noisecleaner |
 
-- **Automatic Web Content Cleaning**: Paste raw HTML or scraped text and receive clean, structured output
-- **Machine Learning Classification**: Two trained classifiers with real-time inference:
-  - Linear SVM
-  - Logistic Regression
-- **Multilingual SentenceTransformer Embeddings**: Powered by `paraphrase-multilingual-MiniLM-L12-v2`
-- **Gemini LLM Fallback**: Optional Google Gemini integration for AI-powered classification
-- **REST API**: Clean JSON API with detailed segment-level analysis and confidence scores
-- **Modern React Interface**: Responsive SPA built with React 19, Vite, and Tailwind CSS
-- **Firebase Authentication**: Secure user authentication
-- **HTTPS Deployment**: Production SSL via Let's Encrypt
-- **Automatic CI/CD**: Zero-downtime deployments on every push to `main`
+## Problem and solution
 
----
+Scraped pages are mostly not content. In the public 24-article sample I labelled, about 70% of segments are noise. That noise pollutes datasets used to train and evaluate language models, and simple English-only rules fail on Arabic and French pages. NoiseCleaner classifies each segment with a trained model and shows every decision, with its label and score, so removed text is never silent.
 
-## 🌐 Live Demo
+## Features
 
-🔗 **[https://noisecleaner.duckdns.org/#/](https://noisecleaner.duckdns.org/#/)**
+- Paste raw text or upload a file and get clean, ordered output you can copy or download.
+- Two classifiers, selectable in the UI: Linear SVM and Logistic Regression.
+- Segment-level view: every segment is labelled Content or Noise with a score.
+- Multilingual embeddings: `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions).
+- Sample corpora for quick tries (blog + ads, news article, research paper).
+- Optional Google Gemini classification path in the Express gateway.
+- Firebase Authentication for sign-in.
 
----
+## Screenshots
+
+| Home | Linear SVM result | Logistic Regression result |
+|---|---|---|
+| ![Home](screenshots/01-home.png) | ![SVM](screenshots/02-linear-svm-result.png) | ![LR](screenshots/03-logistic-regression-result.png) |
+
+## Results
+
+Two layers, kept separate on purpose:
+
+- **Full internship project (as stated on the author's CV):** 1,000+ articles in French, Arabic and English, more than 30,000 segments, 94.72% accuracy. That corpus is not in this repository.
+- **Public sample in this repo (reproducible):** 571 segments from 24 articles (8 per language). A 6-fold cross-validation grouped by article gives Logistic Regression **94.7%** and Linear SVM **93.3%** accuracy. Run it with `python docs/evaluate.py`. Raw numbers: [docs/evaluation_results.json](docs/evaluation_results.json).
+
+![Results](assets/results-card.png)
 
 ## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+  A[React + Vite<br/>web interface] --> B[Node.js Express<br/>gateway /api/clean]
+  B --> C[FastAPI<br/>/predict]
+  C --> D[MiniLM embeddings<br/>paraphrase-multilingual-MiniLM-L12-v2]
+  D --> E[scikit-learn<br/>Linear SVM or Logistic Regression]
+```
+
+![Architecture](assets/architecture-card.png)
 
 ```text
 ┌─────────────────────────────────┐
@@ -169,7 +192,7 @@ npm run dev:all
 
 ---
 
-## 🚀 Production Deployment
+## 🚀 Production Deployment (internship setup)
 
 The application is hosted on **Oracle Cloud Infrastructure** on an Ubuntu Server VM with a fully automated deployment pipeline.
 
@@ -343,6 +366,14 @@ Health check endpoint for monitoring.
 | **Internal API Isolation** | FastAPI listens on `127.0.0.1` only — inaccessible from outside   |
 
 ---
+
+## Known issues and limitations
+
+- The public dataset is small (24 articles). Numbers on it are indicative, and the 94.72% figure comes from the larger private corpus.
+- The **Linear SVM score shown in the UI is a fixed placeholder (0.95)**, because LinearSVC gives no probabilities. Only Logistic Regression scores are real confidences.
+- The Gemini path needs an API key and is optional.
+- Deployment notes above describe the setup used during the internship. The earlier `noisecleaner.duckdns.org` address is no longer the live link; use https://noisecleaner.pages.dev.
+- No automated end-to-end test suite yet.
 
 ## 🗺️ Future Improvements
 
