@@ -82,24 +82,44 @@ noisecleaner/
 │   ├── tsconfig.json            # TypeScript configuration
 │   └── package.json             # Node.js dependencies
 │
-├── backend/                     # API layer
+├── backend/                     # API layer (what runs in production)
 │   ├── server.ts                # Express gateway (routing, CORS, Gemini)
 │   ├── api.py                   # FastAPI ML service (embeddings + classifiers)
-│   ├── models/                  # Trained ML models
+│   ├── models/                  # Trained classifiers loaded by api.py at runtime
 │   │   ├── logistic_regression_model.pkl
 │   │   └── linear_svm_model.pkl
+│   ├── tests/                   # pytest (api.py) and node:test (server.ts) suites
+│   ├── app.py                   # Streamlit tester for the two classifiers
 │   ├── requirements.txt         # Python dependencies
-│   ├── package.json             # Node.js dependencies
+│   ├── requirements-dev.txt     # Test-only Python dependencies
+│   ├── package.json             # Node.js dependencies and scripts
 │   └── tsconfig.json            # TypeScript configuration
+│
+├── notebooks/                   # Training and experiments (not used at runtime)
+│   ├── noisecleaner_pipeline.ipynb          # Full pipeline that trains and saves both models
+│   ├── noisecleaner_dataset_mvp_fixed.json  # Labelled dataset (24 articles, FR/AR/EN)
+│   ├── get_model.py                         # Prints the embedding model name used in the notebook
+│   └── colab/                               # Lighter Google Colab version + its own copy of the dataset
+│
+├── docs/
+│   ├── dataset_validation_report.md         # Dataset quality and validation report
+│   └── YASSINE BEN ACHA PFE.pdf             # Internship report (PDF)
 │
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml           # CI/CD pipeline (GitHub Actions → Oracle Cloud)
+│       ├── deploy.yml           # CI/CD pipeline (GitHub Actions → Oracle Cloud)
+│       └── tests.yml            # Runs the backend tests on every push and pull request
 │
 ├── firestore.rules              # Firestore security rules
 ├── firestore.indexes.json       # Firestore index definitions
 └── README.md
 ```
+
+### Why the model files live in `backend/models/`
+
+The two `.pkl` files are the trained scikit-learn classifiers (about 4 KB each). `backend/api.py` loads them at runtime from `backend/models/`, relative to its own path, and the production server and the Docker image both read them from there, so they stay inside `backend/`. They are small classification heads only: the multilingual SentenceTransformer (about 470 MB) is not committed, it is downloaded from Hugging Face the first time `/predict` is called (or at image build time in the `Dockerfile`).
+
+The notebooks, the dataset and the PDF report are not needed to run the app, so they live in `notebooks/` and `docs/`, outside the service folder and out of the Docker build context. To retrain, run `notebooks/noisecleaner_pipeline.ipynb` from inside `notebooks/`; it reads the dataset next to it and writes the two `.pkl` files into a `models/` folder there. Copy them into `backend/models/` to serve them.
 
 ---
 
@@ -166,6 +186,26 @@ npm run dev:all
 | Frontend (Vite) | `http://localhost:5173`      |
 | Express Gateway | `http://localhost:3000`      |
 | FastAPI ML API  | `http://127.0.0.1:8000`     |
+
+### Tests
+
+The backend has two test suites covering the API path:
+
+- `backend/tests/test_api.py` (pytest) calls FastAPI's `POST /predict` with a fake embedder, so it runs without downloading the SentenceTransformer, and checks that the committed `.pkl` classifiers still load and predict.
+- `backend/tests/server.test.mjs` (node:test) starts the real Express gateway and checks `GET /health` and `POST /api/clean`: input validation, forwarding to the Python API, the heuristic fallback when the Python API is down, and the Gemini path without an API key.
+
+```bash
+cd backend
+
+# Python tests (sentence-transformers is not needed for them)
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests -v
+
+# Node tests (after npm install)
+npm test
+```
+
+Both suites run in GitHub Actions on every push and pull request ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

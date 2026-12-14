@@ -1,0 +1,5 @@
+# Test-only dependencies for backend/tests/test_api.py.
+# Install together with requirements.txt:
+#   pip install -r requirements.txt -r requirements-dev.txt
+pytest>=7.0
+httpx>=0.24
