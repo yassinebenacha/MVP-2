@@ -1,0 +1,33 @@
+{
+  "n_segments": 571,
+  "n_articles": 24,
+  "folds": 6,
+  "results": {
+    "Linear SVM": {
+      "accuracy": 0.933,
+      "content_precision": 0.898,
+      "content_recall": 0.876,
+      "content_f1": 0.887,
+      "noise_recall": 0.958,
+      "noise_f1": 0.953,
+      "per_language_accuracy": {
+        "ar": 0.963,
+        "fr": 0.925,
+        "en": 0.911
+      }
+    },
+    "Logistic Regression": {
+      "accuracy": 0.947,
+      "content_precision": 0.885,
+      "content_recall": 0.947,
+      "content_f1": 0.915,
+      "noise_recall": 0.948,
+      "noise_f1": 0.962,
+      "per_language_accuracy": {
+        "ar": 0.963,
+        "fr": 0.943,
+        "en": 0.935
+      }
+    }
+  }
+}
