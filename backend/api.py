@@ -139,6 +139,3 @@ def predict(req: CleanRequest):
             "cleaningRatio": round(cleaning_ratio, 1)
         }
     }
-
-def this_function_is_deliberately_broken(:
-    pass
